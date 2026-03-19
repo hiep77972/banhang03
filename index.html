@@ -25,7 +25,7 @@
         .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
         .input-row input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; min-width: 0; }
         .btn-plus { width: 50px; background: var(--royal-blue); color: white; border: none; border-radius: 8px; font-size: 24px; font-weight: bold; }
-
+        .section-title { background: var(--royal-blue); padding: 18px 15px; margin: 25px 0 10px 0; font-size: 15px; font-weight: 800; color: #333; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1);}
         .btn-mic { width: 60px; height: 60px; border-radius: 50%; border: none; background: var(--royal-blue); color: white; font-size: 24px; margin-bottom: 5px; }
         .btn-mic.active { background: var(--danger); animation: pulse 1s infinite; }
         @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
@@ -46,7 +46,10 @@
 <body>
 
 <div id="login-screen">
-    <div style="font-size:45px; color:white; font-weight:900; margin-bottom:20px;">IAP</div>
+    <div style="align-items: center;">
+        <div style="font-size:45px; color:white; font-weight:900; margin-bottom:20px;">HPAP</div>
+        <h4 style="color:white;">NÔNG SẢN HẢI PHÒNG</h4>
+    </div>
     <div class="login-box">
         <h2 style="color:var(--royal-blue);">ĐĂNG NHẬP</h2>
         <input type="text" id="user_id" placeholder="admin">
@@ -56,11 +59,11 @@
 </div>
 
 <div id="main-app" class="hidden">
-    <div class="brand-header">IAP-POS</div>
+    <div class="brand-header">IAP-NÔNG SẢN HẢI PHÒNG</div>
 
     <div class="nav-tabs">
         <div class="tab-item active" id="tab-sell" onclick="setMode('SELL')">BÁN HÀNG</div>
-        <div class="tab-item" id="tab-buy" onclick="setMode('BUY')">NHẬP HÀNG</div>
+        <div class="tab-item" id="tab-buy" onclick="setMode('BUY')">NHẬP KHO</div>
     </div>
 
     <div class="action-card">
@@ -93,11 +96,11 @@
         <button class="btn-pay" style="background:var(--ck-blue)" onclick="checkout('CK')">CK</button>
     </div>
     <div id="buy-btns" class="payment-group hidden">
-        <button class="btn-pay" style="background:var(--purple); width:100%" onclick="checkout('NHẬP')">DUYỆT MUA HÀNG</button>
+        <button class="btn-pay" style="background:var(--purple); width:100%" onclick="checkout('NHẬP')">KÍCH HOẠT TEM HPAP</button>
     </div>
 
     <div class="bottom-reports" style="background:white; padding:15px;">
-        <div style="display:flex; justify-content:space-between; align-items:center">
+        <div style="background: var(--royal-blue); padding: 18px 15px; margin: 25px 0 10px 0; display:flex; justify-content:space-between; align-items:center;font-size: 15px; font-weight: 800; color: #333;  box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
             <b>TỔNG HỢP</b>
             <select id="filter-select" onchange="refreshAll()" style="padding:6px; border-radius:8px; border: 1px solid #ddd;">
                 <option value="day">Ngày</option>
@@ -112,7 +115,7 @@
             <div style="background:#f3e5f5; padding:12px; border-radius:10px;"><small>TIỀN NHẬP</small><br><b id="st-exp" style="color:var(--purple)">0đ</b></div>
         </div>
 
-        <b>SỔ CHI TIẾT DOANH THU</b>
+        <div class="section-title">SỔ CHI TIẾT DOANH THU</div>
         <div class="table-wrapper">
             <table>
                 <thead><tr><th>Tên hàng</th><th>PT</th><th class="txt-right">SL</th><th class="txt-right">DVT</th><th class="txt-right">Tiền</th><th></th></tr></thead>
@@ -120,8 +123,16 @@
             </table>
         </div>
 
-        <b style="display:block; margin:20px 0 10px;">TỒN KHO SỐ LƯỢNG</b>
-        <div class="table-wrapper">
+        <!-- <b style="display:block; margin:20px 0 10px;">TỒN KHO SỐ LƯỢNG</b> -->
+        <div class="section-title">
+            <span style="color: white">TỒN KHO SỐ LƯỢNG</span> 
+            <div>
+                <button onclick="toggleInventory()" style="font-size:11px; color: white; border:1px solid var(--bg); background:none; padding:3px 8px; border-radius:5px; margin-right:5px" id="toggle-inv-btn">Hiện</button>
+                <button onclick="exportExcel()" style="font-size:11px; color: white; border:1px solid var(--bg); background:none; padding:3px 8px; border-radius:5px">IN TEM</button>
+            </div>
+        </div>
+        
+        <div class="table-wrapper" id="inventory-table" style="display: none;">
             <table>
                 <thead><tr><th>Tên hàng</th><th>ĐVT</th><th class="txt-right">Nhập</th><th class="txt-right">Bán</th><th class="txt-right">Tồn</th><th></th></tr></thead>
                 <tbody id="stock-detail"></tbody>
@@ -373,7 +384,39 @@ let quantityNumber=0;
         document.getElementById('sell-btns').classList.toggle('hidden', m==='BUY');
         document.getElementById('buy-btns').classList.toggle('hidden', m==='SELL');
     }
-
+    function toggleInventory() {
+        const table = document.getElementById('inventory-table');
+        const btn = document.getElementById('toggle-inv-btn');
+        
+        if (table.style.display === 'none') {
+            table.style.display = 'table';
+            btn.textContent = 'Ẩn'; //🙈
+        } else {
+            table.style.display = 'none';
+            btn.textContent = 'Hiện';  //👁️
+        }
+    }
+    function exportExcel() {
+        const stock = {};
+        db.history.forEach(i => {
+            if(!stock[i.name]) stock[i.name] = { unit: i.unit, in: 0, out: 0 };
+            if(i.type === 'BUY') stock[i.name].in += i.qty; else stock[i.name].out += i.qty;
+        });
+        
+        const data = Object.keys(stock).map((name, idx) => ({
+            "STT": idx + 1,
+            "Tên hàng": name,
+            "ĐVT": stock[name].unit,
+            "Nhập": stock[name].in,
+            "Bán": stock[name].out,
+            "Tồn": stock[name].in - stock[name].out
+        }));
+        
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "POS_NONGSANHAIPHONG");
+        XLSX.writeFile(wb, `BBao_Cao_POS_NONGSANHAIPHONG_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.xlsx`);
+    }
     refreshAll();
 </script>
 </body>
